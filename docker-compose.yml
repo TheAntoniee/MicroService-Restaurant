@@ -1,0 +1,66 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  Restaurante — Arquitectura de microservicios
+#
+#  Servicios:
+#    backend  → ServidorRest.java (Java 21, puerto interno 8080)
+#    frontend → Dashboard HTML (Nginx, puerto interno 3000)
+#    gateway  → API Gateway / proxy reverso (Nginx, puerto público 80)
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── 1. Backend: servidor REST Java ─────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: restaurante-backend
+    restart: unless-stopped
+    networks:
+      - restaurante-net
+    # El backend NO expone puerto al host; solo accesible dentro de la red
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/estadisticas || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # ── 2. Frontend: dashboard estático ────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: restaurante-frontend
+    restart: unless-stopped
+    networks:
+      - restaurante-net
+    expose:
+      - "3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # ── 3. Gateway: Nginx como proxy reverso / API Gateway ─────────────────────
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: restaurante-gateway
+    restart: unless-stopped
+    networks:
+      - restaurante-net
+    ports:
+      - "80:80"        # Único punto de entrada público
+    depends_on:
+      - backend
+      - frontend
+
+# ─── Red interna ──────────────────────────────────────────────────────────────
+networks:
+  restaurante-net:
+    driver: bridge

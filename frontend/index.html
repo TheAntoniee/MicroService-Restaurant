@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurante Dashboard</title>
+  <style>
+    :root {
+      --bg:       #0f1117;
+      --surface:  #1a1d27;
+      --border:   #2a2d3e;
+      --accent:   #f59e0b;
+      --green:    #10b981;
+      --red:      #ef4444;
+      --blue:     #3b82f6;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --radius:   10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    header h1 { font-size: 1.6rem; font-weight: 700; }
+    header span { font-size: 2rem; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: .75rem;
+      font-weight: 600;
+      background: var(--green);
+      color: #fff;
+    }
+    .badge.off { background: var(--red); }
+
+    /* Grid principal */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Colas del mostrador */
+    .cola-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cola-row:last-child { border-bottom: none; }
+    .cola-label { font-size: .9rem; text-transform: capitalize; }
+    .bar-wrap {
+      flex: 1;
+      margin: 0 12px;
+      background: var(--border);
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--accent);
+      transition: width .4s ease;
+    }
+    .cola-count { font-size: .85rem; color: var(--muted); min-width: 40px; text-align: right; }
+
+    /* Stats */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-item {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-item .val { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+    .stat-item .lbl { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+
+    /* Formulario agregar */
+    .form-row { display: flex; flex-direction: column; gap: 10px; }
+    select, input[type=text], input[type=number] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: .9rem;
+      width: 100%;
+    }
+    .btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 6px;
+      font-size: .9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-blue    { background: var(--blue);   color: #fff; }
+    .btn-red     { background: var(--red);    color: #fff; }
+    .btn-row     { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Log */
+    #log {
+      background: #0a0c12;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: .78rem;
+      height: 180px;
+      overflow-y: auto;
+      line-height: 1.6;
+    }
+    .log-ok   { color: var(--green); }
+    .log-err  { color: var(--red); }
+    .log-info { color: var(--blue); }
+
+    footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: .75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span>🍽️</span>
+  <h1>Restaurante — Dashboard</h1>
+  <span id="statusBadge" class="badge">● ACTIVO</span>
+</header>
+
+<div class="grid">
+
+  <!-- Mostrador -->
+  <div class="card">
+    <h2>📦 Estado del Mostrador</h2>
+    <div id="colas">
+      <div class="cola-row" data-tipo="caliente">
+        <span class="cola-label">🔥 Caliente</span>
+        <div class="bar-wrap"><div class="bar-fill" style="width:0%"></div></div>
+        <span class="cola-count">0/3</span>
+      </div>
+      <div class="cola-row" data-tipo="frio">
+        <span class="cola-label">❄️ Frío</span>
+        <div class="bar-wrap"><div class="bar-fill" style="width:0%"></div></div>
+        <span class="cola-count">0/3</span>
+      </div>
+      <div class="cola-row" data-tipo="rapido">
+        <span class="cola-label">⚡ Rápido</span>
+        <div class="bar-wrap"><div class="bar-fill" style="width:0%"></div></div>
+        <span class="cola-count">0/3</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estadísticas -->
+  <div class="card">
+    <h2>📊 Estadísticas</h2>
+    <div class="stat-grid">
+      <div class="stat-item"><div class="val" id="st-prod">—</div><div class="lbl">Producidos</div></div>
+      <div class="stat-item"><div class="val" id="st-cons">—</div><div class="lbl">Consumidos</div></div>
+      <div class="stat-item"><div class="val" id="st-exp">—</div><div class="lbl">Expirados</div></div>
+      <div class="stat-item"><div class="val" id="st-avg">—</div><div class="lbl">Espera prom. (ms)</div></div>
+    </div>
+  </div>
+
+  <!-- Agregar platillo -->
+  <div class="card">
+    <h2>➕ Agregar Platillo</h2>
+    <div class="form-row">
+      <input type="text" id="nombre" placeholder="Nombre del platillo" value="Pizza" />
+      <select id="tipo">
+        <option value="caliente">🔥 Caliente</option>
+        <option value="frio">❄️ Frío</option>
+        <option value="rapido">⚡ Rápido</option>
+      </select>
+      <select id="prioridad">
+        <option value="1">1 — Urgente</option>
+        <option value="2" selected>2 — Normal</option>
+        <option value="3">3 — Baja</option>
+      </select>
+      <button class="btn btn-primary" onclick="agregarPlatillo()">Agregar al mostrador</button>
+    </div>
+  </div>
+
+  <!-- Tomar platillo -->
+  <div class="card">
+    <h2>🤲 Tomar Platillo</h2>
+    <div class="form-row">
+      <select id="tipoTomar">
+        <option value="caliente">🔥 Caliente</option>
+        <option value="frio">❄️ Frío</option>
+        <option value="rapido">⚡ Rápido</option>
+      </select>
+      <button class="btn btn-blue" onclick="tomarPlatillo()">Tomar del mostrador</button>
+    </div>
+  </div>
+
+  <!-- Acciones del restaurante -->
+  <div class="card">
+    <h2>⚙️ Control del Restaurante</h2>
+    <div class="btn-row">
+      <button class="btn btn-blue" onclick="actualizarTodo()">🔄 Refrescar</button>
+      <button class="btn btn-red"  onclick="cerrarRestaurante()">🔒 Cerrar Restaurante</button>
+    </div>
+    <p style="font-size:.8rem;color:var(--muted);margin-top:10px">
+      Auto-refresco cada 3 s &nbsp;·&nbsp; Gateway → <code>http://localhost:80</code>
+    </p>
+  </div>
+
+  <!-- Log de actividad -->
+  <div class="card" style="grid-column: 1/-1;">
+    <h2>📋 Log de Actividad</h2>
+    <div id="log"></div>
+  </div>
+
+</div>
+
+<footer>Restaurante Microservicios · Backend Java · Gateway Nginx · Frontend Nginx</footer>
+
+<script>
+  const API = '';   // vacío → mismo origen (gateway en puerto 80)
+
+  function ts() {
+    return new Date().toLocaleTimeString();
+  }
+
+  function addLog(msg, cls = 'log-info') {
+    const el = document.getElementById('log');
+    el.innerHTML += `<div class="${cls}">[${ts()}] ${msg}</div>`;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  async function fetchJSON(url, opts = {}) {
+    const res = await fetch(API + url, opts);
+    let body = null;
+    try { body = await res.json(); } catch (_) { body = {}; }
+    return { status: res.status, body };
+  }
+
+  // ── Mostrador ────────────────────────────────────────────────────────────────
+  async function actualizarMostrador() {
+    try {
+      const { status, body } = await fetchJSON('/mostrador');
+      if (status !== 200) return;
+      const colas = body.colas;
+      for (const tipo of ['caliente', 'frio', 'rapido']) {
+        const row  = document.querySelector(`.cola-row[data-tipo="${tipo}"]`);
+        const data = colas[tipo];
+        const pct  = (data.cantidad / data.capacidad) * 100;
+        row.querySelector('.bar-fill').style.width = pct + '%';
+        row.querySelector('.cola-count').textContent = `${data.cantidad}/${data.capacidad}`;
+      }
+    } catch (_) {}
+  }
+
+  // ── Estadísticas ─────────────────────────────────────────────────────────────
+  async function actualizarEstadisticas() {
+    try {
+      const { status, body } = await fetchJSON('/estadisticas');
+      if (status !== 200) return;
+      document.getElementById('st-prod').textContent = body.producidos   ?? '—';
+      document.getElementById('st-cons').textContent = body.consumidos   ?? '—';
+      document.getElementById('st-exp').textContent  = body.expirados    ?? '—';
+      document.getElementById('st-avg').textContent  = body.promedioEsperaMs ?? '—';
+    } catch (_) {}
+  }
+
+  function actualizarTodo() {
+    actualizarMostrador();
+    actualizarEstadisticas();
+  }
+
+  // ── Agregar platillo ─────────────────────────────────────────────────────────
+  async function agregarPlatillo() {
+    const nombre    = document.getElementById('nombre').value.trim() || 'Platillo';
+    const tipo      = document.getElementById('tipo').value;
+    const prioridad = parseInt(document.getElementById('prioridad').value);
+
+    addLog(`POST /platillos → ${nombre} [${tipo}] p${prioridad}`);
+    try {
+      const { status, body } = await fetchJSON('/platillos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, prioridad, tipo })
+      });
+      if (status === 201) {
+        addLog(`✓ PRODUCIDO — ${JSON.stringify(body.platillo)}`, 'log-ok');
+      } else {
+        addLog(`✗ [${status}] ${JSON.stringify(body)}`, 'log-err');
+      }
+    } catch (e) {
+      addLog(`✗ Error de red: ${e.message}`, 'log-err');
+    }
+    actualizarTodo();
+  }
+
+  // ── Tomar platillo ───────────────────────────────────────────────────────────
+  async function tomarPlatillo() {
+    const tipo = document.getElementById('tipoTomar').value;
+    addLog(`GET /platillos?tipo=${tipo}`);
+    try {
+      const { status, body } = await fetchJSON(`/platillos?tipo=${tipo}`);
+      if (status === 200) {
+        addLog(`✓ ENTREGADO — ${JSON.stringify(body.platillo)}`, 'log-ok');
+      } else if (status === 204) {
+        addLog(`⚠ Cola '${tipo}' vacía`, 'log-info');
+      } else {
+        addLog(`✗ [${status}] ${JSON.stringify(body)}`, 'log-err');
+      }
+    } catch (e) {
+      addLog(`✗ Error de red: ${e.message}`, 'log-err');
+    }
+    actualizarTodo();
+  }
+
+  // ── Cerrar restaurante ───────────────────────────────────────────────────────
+  async function cerrarRestaurante() {
+    if (!confirm('¿Seguro que deseas cerrar el restaurante?')) return;
+    try {
+      const { status, body } = await fetchJSON('/restaurante', { method: 'DELETE' });
+      if (status === 200) {
+        addLog('🔒 Restaurante CERRADO', 'log-err');
+        document.getElementById('statusBadge').textContent = '● CERRADO';
+        document.getElementById('statusBadge').classList.add('off');
+      } else {
+        addLog(`✗ [${status}] ${JSON.stringify(body)}`, 'log-err');
+      }
+    } catch (e) {
+      addLog(`✗ Error de red: ${e.message}`, 'log-err');
+    }
+  }
+
+  // ── Auto-refresco ────────────────────────────────────────────────────────────
+  actualizarTodo();
+  setInterval(actualizarTodo, 3000);
+</script>
+</body>
+</html>
